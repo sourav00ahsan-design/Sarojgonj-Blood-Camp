@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>তথ্য ও রক্তদাতা ডিরেক্টরি ক্লাউড প্রো</title>
+    
+    <!-- ফায়ারবেস কোর এবং ডাটাবেজ সিডিএন (Compat Version) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --primary: #ff4d4d;
+            --primary-hover: #e60000;
+            --text: #ffffff;
+            --text-muted: #aaaaaa;
+            --border: #333333;
+            --success: #28a745;
+        }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text);
+            margin: 0;
+            padding: 15px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        /* রক্তদান থিমযুক্ত হেডার স্টাইল */
+        .blood-header {
+            background: linear-gradient(135deg, #2c0d0d 0%, #1e1e1e 100%);
+            padding: 25px 20px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 77, 77, 0.25);
+            margin-bottom: 20px;
+            text-align: center;
+            position: relative;
+            box-shadow: 0 4px 15px rgba(255, 77, 77, 0.05);
+        }
+        .blood-header h2 {
+            color: var(--primary);
+            margin: 0 0 5px 0;
+            font-size: 24px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+        .blood-header .subtitle {
+            font-size: 13px;
+            color: #ff9999;
+            margin: 0;
+            opacity: 0.9;
+        }
+        .card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            border: 1px solid var(--border);
+        }
+        h3 {
+            margin-top: 0;
+            color: var(--primary);
+            font-size: 18px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 8px;
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-top: 12px;
+            font-weight: bold;
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            background: #2a2a2a;
+            border: 1px solid var(--border);
+            color: white;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 15px;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            margin-top: 15px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        button:active {
+            background: var(--primary-hover);
+        }
+        /* লগইন স্ক্রিন ডিজাইন */
+        #loginSection {
+            max-width: 400px;
+            margin: 100px auto;
+        }
+        #appSection {
+            display: none;
+        }
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            padding: 6px 12px;
+            width: auto;
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 12px;
+            margin-top: 0;
+            border-radius: 4px;
+        }
+        .logout-btn:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+        .result-card {
+            background: #252525;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 12px;
+            border-left: 5px solid var(--primary);
+            position: relative;
+        }
+        .card-profile-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 12px;
+        }
+        .result-dp {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--primary);
+            background: #333;
+        }
+        .result-no-dp {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 2px solid var(--primary);
+            background: #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+        }
+        .header-info h4 {
+            margin: 0;
+            color: #fff;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .result-card p {
+            margin: 6px 0;
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+        .badge {
+            background: var(--primary);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .call-btn {
+            background: var(--success);
+            color: white;
+            padding: 3px 8px;
+            border-radius: 4px;
+            text-decoration: none;
+            font-size: 12px;
+            margin-left: 8px;
+            display: inline-block;
+            font-weight: bold;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .print-btn {
+            background: #007bff;
+            padding: 6px 12px;
+            font-size: 13px;
+            border-radius: 5px;
+            width: auto;
+            margin: 0;
+        }
+        .delete-btn {
+            background: #333;
+            color: #ff4d4d;
+            padding: 6px 12px;
+            font-size: 13px;
+            border-radius: 5px;
+            width: auto;
+            margin: 0;
+            border: 1px solid #444;
+        }
+        .download-link {
+            display: inline-block;
+            margin-top: 8px;
+            color: #4da6ff;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        /* ডেভলপার ফুটার স্টাইল */
+        .footer {
+            text-align: center;
+            padding: 25px 0 10px 0;
+            color: var(--text-muted);
+            font-size: 13px;
+            letter-spacing: 1px;
+            font-weight: 500;
+            border-top: 1px solid var(--border);
+            margin-top: 30px;
+        }
+        .footer span {
+            color: var(--primary);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<!-- লগইন সেকশন -->
+<div id="loginSection" class="card">
+    <h3>সার্ভার লগইন 🔐</h3>
+    <label>ইমেইল ঠিকানা</label>
+    <input type="email" id="loginEmail" placeholder="yourname@mail.com">
+    <label>পাসওয়ার্ড</label>
+    <input type="password" id="loginPassword" placeholder="******">
+    <button onclick="login()">লগইন করুন</button>
+</div>
+
+<!-- মূল অ্যাপ সেকশন -->
+<div id="appSection" class="container">
+    
+    <!-- রক্তদান থিমযুক্ত হেডার -->
+    <div class="blood-header">
+        <h2>ডিরেক্টরি ও ব্লাড ব্যাংক 🩸</h2>
+        <p class="subtitle">ক্লাউড অটো-সিঙ্ক ও স্মার্ট ডিরেক্টরি সিস্টেম</p>
+        <button class="logout-btn" onclick="logout()">লগআউট</button>
+    </div>
+    
+    <!-- ১. খুঁজুন ও লিস্ট সেকশন (এখন উপরে) -->
+    <div class="card">
+        <h3>খুঁজুন (Smart Search)</h3>
+        <div class="search-box">
+            <input type="text" id="searchInput" oninput="searchData()" placeholder="নাম, এলাকা, ফোন নম্বর বা ব্লাড গ্রুপ লিখে খুঁজুন...">
+        </div>
+
+        <div id="resultList" style="margin-top: 15px;">
+            <!-- সার্চের ফলাফল এখানে দেখাবে -->
+        </div>
+    </div>
+
+    <!-- ②. নতুন ডাটা এন্ট্রি ফর্ম (এখন নিচে) -->
+    <div class="card">
+        <h3>নতুন তথ্য যোগ করুন</h3>
+        <form id="bioForm">
+            <label>প্রোফাইল ছবি (DP)</label>
+            <input type="file" id="dpInput" accept="image/*">
+
+            <label>পূর্ণ নাম *</label>
+            <input type="text" id="name" required placeholder="যেমন: মোঃ সৌরভ হোসেন">
+
+            <label>রক্তের গ্রুপ *</label>
+            <select id="bloodGroup" required>
+                <option value="">বাছাই করুন</option>
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
+            </select>
+
+            <label>ফোন নম্বর ১ *</label>
+            <input type="text" id="phone" required placeholder="017XXXXXXXX">
+
+            <label>ফোন নম্বর ২ (ঐচ্ছিক)</label>
+            <input type="text" id="phone2" placeholder="বিকল্প নম্বর">
+
+            <label>ইমেইল ঠিকানা</label>
+            <input type="email" id="email" placeholder="example@mail.com">
+
+            <label>জন্মতারিখ *</label>
+            <input type="date" id="birthDate" required>
+            
+            <label>এলাকা/ঠিকানা</label>
+            <input type="text" id="area" placeholder="যেমন: ঝিনাইদহ, চুয়াডাঙ্গা">
+
+            <label>সর্বশেষ রক্তদানের তারিখ</label>
+            <input type="date" id="lastDonation">
+
+            <label>বায়োডাটা / অন্যান্য নোট</label>
+            <textarea id="bio" rows="3" placeholder="ব্যক্তির ব্যাপারে বিস্তারিত তথ্য..."></textarea>
+
+            <label>অন্যান্য ফাইল যুক্ত করুন (ডকুমেন্ট/ফাইল)</label>
+            <input type="file" id="fileInput">
+
+            <button type="button" onclick="saveData()">সুরক্ষিতভাবে ক্লাউডে সেভ করুন</button>
+        </form>
+    </div>
+
+    <!-- ডেভেলপমেন্ট ক্রেডিট ফুটার -->
+    <div class="footer">
+        Developed by <span>Md Sowrov Hossain</span>
+    </div>
+</div>
+
+<script>
+    // আপনার ফায়ারবেস কনফিগারেশন এখানে বসান
+    const firebaseConfig = {
+        apiKey: "YOUR_API_KEY",
+        authDomain: "YOUR_AUTH_DOMAIN",
+        databaseURL: "YOUR_DATABASE_URL",
+        projectId: "YOUR_PROJECT_ID",
+        storageBucket: "YOUR_STORAGE_BUCKET",
+        messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+        appId: "YOUR_APP_ID"
+    };
+
+    // ফায়ারবেস ইনিশিয়ালাইজ করা
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const database = firebase.database();
+
+    let allPeopleData = {};
+
+    // লগইন স্টেট মনিটর করা
+    auth.onAuthStateChanged(user => {
+        if (user) {
+            document.getElementById('loginSection').style.display = 'none';
+            document.getElementById('appSection').style.display = 'block';
+            loadCloudData(); // ডাটাবেজ থেকে লাইভ ডাটা লোড করা
+        } else {
+            document.getElementById('loginSection').style.display = 'block';
+            document.getElementById('appSection').style.display = 'none';
+        }
+    });
+
+    // লগইন ফাংশন
+    function login() {
+        const email = document.getElementById('loginEmail').value.trim();
+        const password = document.getElementById('loginPassword').value;
+
+        if(!email || !password) return alert("সবগুলো ঘর পূরণ করুন!");
+
+        auth.signInWithEmailAndPassword(email, password)
+            .catch(error => alert("ভুল ইমেইল বা পাসওয়ার্ড! আবার চেষ্টা করুন।"));
+    }
+
+    // লগআউট ফাংশন
+    function logout() {
+        auth.signOut();
+    }
+
+    function getBase64(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = error => reject(error);
+        });
+    }
+
+    // ক্যালেন্ডার বছরের ভিত্তিতে কাস্টম বয়স গণনা (জন্মের বছর = ১ম বছর)
+    function calculateCustomAge(birthDateString) {
+        if (!birthDateString) return 'নেই';
+        const birthYear = new Date(birthDateString).getFullYear();
+        const currentYear = new Date().getFullYear();
+        return (currentYear - birthYear + 1) + " বছর"; 
+    }
+
+    // ক্লাউডে ডাটা সেভ করা
+    async function saveData() {
+        const name = document.getElementById('name').value.trim();
+        const bloodGroup = document.getElementById('bloodGroup').value;
+        const phone = document.getElementById('phone').value.trim();
+        const phone2 = document.getElementById('phone2').value.trim();
+        const email = document.getElementById('email').value.trim();
+        const birthDate = document.getElementById('birthDate').value;
+        const area = document.getElementById('area').value.trim();
+        const lastDonation = document.getElementById('lastDonation').value;
+        const bio = document.getElementById('bio').value.trim();
+        
+        const dpInput = document.getElementById('dpInput').files[0];
+        const fileInput = document.getElementById('fileInput').files[0];
+
+        if (!name || !bloodGroup || !phone || !birthDate) {
+            alert("নাম, রক্তের গ্রুপ, ফোন নম্বর এবং জন্মতারিখ দেওয়া বাধ্যতামূলক!");
+            return;
+        }
+
+        let dpData = null;
+        if (dpInput) dpData = await getBase64(dpInput);
+
+        let fileData = null;
+        let fileName = "";
+        if (fileInput) {
+            fileData = await getBase64(fileInput);
+            fileName = fileInput.name;
+        }
+
+        const newPersonRef = database.ref('people').push();
+        const personId = newPersonRef.key;
+
+        const person = { id: personId, name, bloodGroup, phone, phone2, email, birthDate, area, lastDonation, bio, dpData, fileData, fileName };
+
+        newPersonRef.set(person, (error) => {
+            if (error) {
+                alert("ডাটা সেভ করতে সমস্যা হয়েছে!");
+            } else {
+                alert("তথ্য সফলভাবে ক্লাউড সার্ভারে সেভ হয়েছে!");
+                document.getElementById('bioForm').reset();
+            }
+        });
+    }
+
+    // ক্লাউড থেকে ডাটা নিয়ে আসা এবং রিয়েল-টাইম আপডেট শোনা
+    function loadCloudData() {
+        database.ref('people').on('value', (snapshot) => {
+            allPeopleData = snapshot.val() || {};
+            searchData(); // স্ক্রিন আপডেট করা
+        });
+    }
+
+    // স্মার্ট অটো-ডিটেকশন সার্চ ফাংশন
+    function searchData() {
+        const query = document.getElementById('searchInput').value.toLowerCase().trim();
+        const resultList = document.getElementById('resultList');
+        resultList.innerHTML = "";
+
+        let hasResults = false;
+
+        for (let key in allPeopleData) {
+            const person = allPeopleData[key];
+            let isMatch = false;
+
+            if (query === "") {
+                isMatch = true;
+            } else {
+                let matchName = person.name.toLowerCase().includes(query);
+                let matchArea = person.area && person.area.toLowerCase().includes(query);
+                let matchPhone1 = person.phone && person.phone.includes(query);
+                let matchPhone2 = person.phone2 && person.phone2.includes(query);
+                let matchBlood = person.bloodGroup.toLowerCase() === query || person.bloodGroup.toLowerCase().replace(/[\s\+]/g, '+').includes(query);
+
+                if (matchName || matchArea || matchPhone1 || matchPhone2 || matchBlood) {
+                    isMatch = true;
+                }
+            }
+
+            if (isMatch) {
+                hasResults = true;
+                const card = document.createElement('div');
+                card.className = 'result-card';
+                
+                let dpHTML = person.dpData 
+                    ? `<img src="${person.dpData}" class="result-dp">` 
+                    : `<div class="result-no-dp">👤</div>`;
+
+                let phoneHTML = `<p><strong>📞 ফোন ১:</strong> ${person.phone} <a href="tel:${person.phone}" class="call-btn">কল করুন</a></p>`;
+                if (person.phone2) {
+                    phoneHTML += `<p><strong>📞 ফোন ২:</strong> ${person.phone2} <a href="tel:${person.phone2}" class="call-btn">কল করুন</a></p>`;
+                }
+
+                let fileHTML = person.fileData ? `<a class="download-link" href="${person.fileData}" download="${person.fileName}">📎 ফাইল ডাউনলোড করুন (${person.fileName})</a>` : '';
+                let calculatedAge = calculateCustomAge(person.birthDate);
+                let donationDate = person.lastDonation ? person.lastDonation : 'রক্ত দেননি বা জানা নেই';
+
+                card.innerHTML = `
+                    <div class="card-profile-header">
+                        ${dpHTML}
+                        <div class="header-info">
+                            <h4>${person.name} <span class="badge">${person.bloodGroup}</span></h4>
+                            <p style="margin:2px 0 0 0; font-size:13px;">বয়স: ${calculatedAge} | এলাকা: ${person.area || 'নেই'}</p>
+                        </div>
+                    </div>
+                    ${phoneHTML}
+                    <p><strong>✉️ ইমেইল:</strong> ${person.email || 'নেই'}</p>
+                    <p><strong>📅 জন্মতারিখ:</strong> ${person.birthDate}</p>
+                    <p><strong>🩸 শেষ রক্তদান:</strong> <span style="color:#ff4d4d; font-weight:bold;">${donationDate}</span></p>
+                    <p><strong>📝 বায়োডাটা:</strong> ${person.bio || 'নেই'}</p>
+                    ${fileHTML}
+                    <div class="action-buttons">
+                        <button class="print-btn" onclick="printPerson('${person.id}')">🖨️ প্রিন্ট / CV সেভ করুন</button>
+                        <button class="delete-btn" onclick="deletePerson('${person.id}')">তথ্য মুছুন</button>
+                    </div>
+                `;
+                resultList.appendChild(card);
+            }
+        }
+
+        if (!hasResults) {
+            resultList.innerHTML = "<p style='text-align:center; color:var(--text-muted);'>কোনো তথ্য পাওয়া যায়নি!</p>";
+        }
+    }
+
+    // সিভি (CV) প্রিন্ট এবং PDF জেনারেট ফাংশন
+    function printPerson(id) {
+        const p = allPeopleData[id];
+        if(!p) return;
+        
+        const printWindow = window.open('', '_blank');
+        let dpHTML = p.dpData ? `<img src="${p.dpData}" style="width:130px; height:130px; border-radius:6px; object-fit:cover; border:2px solid #333;">` : `<div style="width:130px; height:130px; border-radius:6px; background:#e0e0e0; display:flex; align-items:center; justify-content:center; font-size:60px; color:#555; border:2px solid #333;">👤</div>`;
+        let finalAge = calculateCustomAge(p.birthDate);
+
+        printWindow.document.write(`
+            <html>
+            <head>
+                <title>Curriculum Vitae - ${p.name}</title>
+                <style>
+                    body { font-family: Arial, sans-serif; padding: 40px; color: #222; background:#fff; line-height: 1.6; }
+                    .cv-container { max-width: 750px; margin: 0 auto; background: #fff; padding: 20px; }
+                    .cv-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #333; padding-bottom: 15px; margin-bottom: 25px; }
+                    .cv-title { font-size: 28px; font-weight: bold; text-transform: uppercase; color: #111; margin: 0; }
+                    .cv-subtitle { font-size: 14px; text-transform: uppercase; color: #666; font-weight: 600; margin-top: 5px; }
+                    .section-title { font-size: 16px; font-weight: bold; text-transform: uppercase; border-bottom: 2px solid #666; padding-bottom: 3px; margin-top: 25px; margin
