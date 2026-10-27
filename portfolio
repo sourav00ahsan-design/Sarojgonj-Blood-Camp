@@ -1,0 +1,56 @@
+const typedText = document.getElementById("typed-text");
+const phrases = ["AI experiences", "human-centered systems", "smart digital products", "growth-driven ideas"];
+let phraseIndex = 0;
+let charIndex = 0;
+let deleting = false;
+
+function typeLoop() {
+  const current = phrases[phraseIndex];
+  if (!deleting) {
+    charIndex++;
+    typedText.textContent = current.slice(0, charIndex);
+    if (charIndex === current.length) {
+      deleting = true;
+      setTimeout(typeLoop, 1400);
+      return;
+    }
+  } else {
+    charIndex--;
+    typedText.textContent = current.slice(0, charIndex);
+    if (charIndex === 0) {
+      deleting = false;
+      phraseIndex = (phraseIndex + 1) % phrases.length;
+    }
+  }
+
+  const speed = deleting ? 40 : 90;
+  setTimeout(typeLoop, speed);
+}
+
+typeLoop();
+
+const promptButtons = document.querySelectorAll(".prompt-row button");
+promptButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    const label = button.textContent.trim();
+    const aiBody = document.querySelector(".ai-body p");
+    aiBody.textContent = `I can help shape a ${label.toLowerCase()} strategy for your next launch.`;
+  });
+});
+
+const contactForm = document.getElementById("contactForm");
+contactForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const submitButton = contactForm.querySelector("button[type='submit']");
+  const originalText = submitButton.textContent;
+
+  submitButton.textContent = "Inquiry Sent";
+  submitButton.disabled = true;
+
+  setTimeout(() => {
+    contactForm.reset();
+    submitButton.textContent = originalText;
+    submitButton.disabled = false;
+  }, 1800);
+});
